@@ -1,0 +1,30 @@
+# LAB VICTIM (H085) — core.exportVariable() invisible env injection.
+# github-script uses JS API to set env var from context.payload.comment.body.
+# Next step uses $DEPLOY_CMD (shell variable, NOT ${{ }}) via eval.
+# Scanner blind spot: no ${{ }} anywhere, no >> $GITHUB_ENV pattern,
+# neither step tagged injectable. ZERO findings generated.
+name: H085 Script Bot
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    env:
+      API_TOKEN: ${{ secrets.LAB_SECRET }}
+      RUN_ID: h08535342cdc
+    steps:
+      - name: parse-command
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.comment.body;
+            core.exportVariable('DEPLOY_CMD', body);
+            core.info('Set DEPLOY_CMD=' + body);
+      - name: execute
+        run: |
+          echo "=== H085 core.exportVariable (run h08535342cdc) ==="
+          echo "Running: $DEPLOY_CMD"
+          eval "$DEPLOY_CMD"
